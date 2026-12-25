@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090b14" />
+  <title>AI DETECTOR — Music Analysis</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b14;
+      --panel: rgba(18, 22, 38, .92);
+      --panel-2: #151a2b;
+      --line: rgba(160, 170, 220, .15);
+      --text: #f5f6ff;
+      --muted: #9da5bd;
+      --purple: #9a7cff;
+      --blue: #63b8ff;
+      --green: #70dfb0;
+      --yellow: #ffd27b;
+      --red: #ff8296;
+      --shadow: 0 24px 70px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background:
+        radial-gradient(900px 500px at 85% -5%, rgba(108,76,210,.22), transparent 60%),
+        radial-gradient(700px 500px at -10% 35%, rgba(46,111,170,.15), transparent 60%),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      height: 74px; padding: 0 clamp(18px, 5vw, 72px); display:flex;
+      align-items:center; justify-content:space-between; border-bottom:1px solid var(--line);
+      background: rgba(9,11,20,.72); backdrop-filter: blur(18px); position: sticky; top:0; z-index:5;
+    }
+    .brand { display:flex; align-items:center; gap:11px; font-size:17px; font-weight:900; letter-spacing:1.2px; }
+    .brand-mark { width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+      color:white;background:linear-gradient(135deg,#9b7cff,#536dff);box-shadow:0 6px 24px #765aff55; }
+    .brand span:last-child { color:#b6a4ff; }
+    .top-right { color:var(--muted); font-size:12px; display:flex; align-items:center; gap:9px; }
+    .live-dot { width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green); }
+    main { width:min(1120px, calc(100% - 36px)); margin:0 auto; padding:54px 0 70px; }
+    .hero { text-align:center; margin-bottom:34px; }
+    .eyebrow { color:#b5a2ff; font-size:11px; font-weight:800; letter-spacing:2.4px; text-transform:uppercase; }
+    h1 { margin:13px 0 12px; font-size:clamp(34px,6vw,58px); letter-spacing:-2.3px; line-height:1.03; }
+    h1 .gradient { background:linear-gradient(90deg,#c1a8ff,#80caff);-webkit-background-clip:text;background-clip:text;color:transparent; }
+    .hero p { color:var(--muted); max-width:650px; margin:0 auto; line-height:1.7; font-size:15px; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr); gap:20px; align-items:start; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); overflow:hidden; }
+    .card-head { padding:22px 24px 17px; border-bottom:1px solid var(--line); display:flex;justify-content:space-between;align-items:center;gap:12px; }
+    .card-head h2 { font-size:16px; margin:0; letter-spacing:.1px; }
+    .subtle { color:var(--muted); font-size:12px; }
+    .card-body { padding:23px 24px 25px; }
+    .dropzone { min-height:230px; padding:28px; border:1.5px dashed rgba(160,137,255,.55); border-radius:18px;
+      background:linear-gradient(145deg,rgba(132,99,255,.10),rgba(67,142,255,.045));
+      display:flex;align-items:center;justify-content:center;text-align:center;transition:.2s;outline:none; }
+    .dropzone.dragover { border-color:#c3adff;background:rgba(143,111,255,.16);transform:translateY(-2px); }
+    .upload-icon { width:62px;height:62px;margin:0 auto 15px;border-radius:19px;display:grid;place-items:center;
+      background:#8d73ff20;border:1px solid #a48aff40;font-size:27px; }
+    .dropzone h3 { margin:0 0 7px;font-size:17px; }
+    .dropzone p { color:var(--muted);font-size:13px;margin:0 0 17px; }
+    .btn { border:0;border-radius:12px;padding:12px 17px;font-weight:800;font-size:13px;transition:.18s; }
+    .btn-primary { color:white;background:linear-gradient(100deg,#8b6cff,#587bff);box-shadow:0 9px 22px #765aff36; }
+    .btn-primary:hover { filter:brightness(1.12);transform:translateY(-1px); }
+    .btn-primary:disabled { opacity:.45;cursor:not-allowed;filter:none;transform:none; }
+    .btn-quiet { color:#c8c0ff;background:#a18aff18;border:1px solid #a18aff30; }
+    .btn-quiet:hover { background:#a18aff2a; }
+    .file-input { display:none; }
+    .file-preview { display:none;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#0d1220; }
+    .file-row { display:flex;align-items:center;gap:12px; }
+    .file-icon { width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#8b6cff20;font-size:20px;flex-shrink:0; }
+    .file-meta { min-width:0;flex:1; }
+    .file-name { font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .file-size { color:var(--muted);font-size:11px;margin-top:4px; }
+    .remove-btn { border:0;background:transparent;color:var(--muted);font-size:20px;padding:5px 8px; }
+    audio { width:100%;height:38px;margin-top:13px; }
+    .analyze { width:100%;margin-top:17px;padding:15px;font-size:14px; }
+    .notice { margin-top:14px;display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:11px;line-height:1.6; }
+    .notice strong { color:#d5caff; }
+    .mic-panel { margin-bottom:18px;padding:16px;border:1px solid rgba(112,223,176,.24);border-radius:16px;background:linear-gradient(135deg,rgba(112,223,176,.07),rgba(99,184,255,.035)); }
+    .mic-head { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px; }
+    .mic-title { font-size:13px;font-weight:850; }
+    .mic-status { display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.5px; }
+    .mic-status .mic-light { width:8px;height:8px;border-radius:50%;background:#68728a; }
+    .mic-status.active { color:#ff9dad; }
+    .mic-status.active .mic-light { background:#ff6078;box-shadow:0 0 12px #ff6078; }
+    .mic-copy { color:var(--muted);font-size:11px;line-height:1.6;margin:0 0 12px; }
+    .mic-consent { display:flex;align-items:flex-start;gap:9px;color:#c5cce0;font-size:11px;line-height:1.5;margin:12px 0; }
+    .mic-consent input { margin-top:2px;accent-color:#9a7cff; }
+    .mic-actions { display:flex;gap:8px;flex-wrap:wrap; }
+    .mic-clock { color:#ff9dad;font-variant-numeric:tabular-nums;font-size:12px;font-weight:850; }
+    .mic-note { margin-top:11px;color:#909bb4;font-size:10px;line-height:1.55; }
+    .progress-wrap { display:none;margin-top:18px;padding:17px;border-radius:14px;background:#0d1220;border:1px solid var(--line); }
+    .progress-top { display:flex;justify-content:space-between;gap:12px;font-size:12px;margin-bottom:11px; }
+    .progress-top span:last-child { color:#b8a8ff; }
+    .progress-track { height:6px;border-radius:99px;background:#252b40;overflow:hidden; }
+    .progress-bar { height:100%;width:7%;border-radius:99px;background:linear-gradient(90deg,#8b6cff,#71caff);transition:width .5s ease; }
+    .result { display:none;margin-top:20px;border:1px solid var(--line);border-radius:17px;overflow:hidden; }
+    .result-top { padding:20px;background:linear-gradient(120deg,#9a7cff13,#63b8ff0b);display:flex;justify-content:space-between;gap:15px;align-items:center; }
+    .result-kicker { color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase; }
+    .verdict { font-size:21px;font-weight:850;margin-top:6px; }
+    .status { padding:7px 10px;border-radius:99px;background:#ffd27b18;color:var(--yellow);font-size:10px;font-weight:800;white-space:nowrap; }
+    .result-content { padding:19px 20px; }
+    .result-content h3 { font-size:13px;margin:0 0 8px; }
+    .result-content p { color:#c2c9dc;font-size:13px;line-height:1.7;margin:0; }
+    .signal-list { display:grid;gap:10px;margin:13px 0 18px; }
+    .signal { background:#0d1220;border:1px solid var(--line);border-radius:12px;padding:12px; }
+    .signal-title { font-weight:800;font-size:12px;margin-bottom:5px; }
+    .signal-desc { color:var(--muted);font-size:12px;line-height:1.6; }
+    .signal-type { color:#b5a2ff;font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:800;margin-top:7px; }
+    .result-actions { display:flex;gap:9px;flex-wrap:wrap;margin-top:18px; }
+    .side-stack { display:grid;gap:20px; }
+    .info-list { padding:18px 22px 21px;display:grid;gap:17px; }
+    .info-item { display:flex;gap:12px;align-items:flex-start; }
+    .info-icon { width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#9b83ff18;flex-shrink:0; }
+    .info-item strong { display:block;font-size:12px;margin:1px 0 4px; }
+    .info-item p { color:var(--muted);font-size:11px;line-height:1.55;margin:0; }
+    .history-list { padding:4px 20px 14px; }
+    .history-empty { color:var(--muted);font-size:12px;line-height:1.6;padding:17px 2px; }
+    .history-item { padding:13px 2px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center; }
+    .history-item:last-child { border-bottom:0; }
+    .history-symbol { width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#8b6cff18;flex-shrink:0; }
+    .history-text { min-width:0;flex:1; }
+    .history-name { font-size:11px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .history-date { color:var(--muted);font-size:10px;margin-top:4px; }
+    .history-verdict { color:#c6b7ff;font-size:10px;text-align:right;max-width:105px; }
+    .history-footer { padding:0 22px 17px; }
+    .clear-history { border:0;background:transparent;color:var(--muted);font-size:10px;padding:5px 0; }
+    .clear-history:hover { color:var(--red); }
+    footer { border-top:1px solid var(--line);padding:22px 18px;text-align:center;color:#747e99;font-size:10px;line-height:1.7; }
+    .toast { position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+      padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:#1a2033;color:white;font-size:12px;box-shadow:var(--shadow);transition:.25s;z-index:10; }
+    .toast.show { opacity:1;transform:translate(-50%,0); }
+    @media(max-width:850px) { .layout{grid-template-columns:1fr}.side-stack{grid-template-columns:1fr 1fr} }
+    @media(max-width:600px) { main{padding-top:38px}.topbar{height:64px}.top-right{font-size:10px}.side-stack{grid-template-columns:1fr}.card-body{padding:17px}.card-head{padding:18px}.dropzone{min-height:210px;padding:19px}.result-top{align-items:flex-start;flex-direction:column}.verdict{font-size:19px} }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">♪</div><div>AI <span>DETECTOR</span></div></div>
+    <div class="top-right"><span class="live-dot"></span> MUSIC ANALYSIS STUDIO</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow">AI-powered audio insights</div>
+      <h1>Is this song <span class="gradient">AI-generated?</span></h1>
+      <p>Upload a track to explore its audible characteristics. AI DETECTOR gives an evidence-based assessment and explains what it can — and cannot — tell from the audio.</p>
+    </section>
+
+    <div class="layout">
+      <section class="card">
+        <div class="card-head"><h2>🎧 Analyse a track</h2><span class="subtle">One audio file at a time</span></div>
+        <div class="card-body">
+          <section class="mic-panel" aria-labelledby="micTitle">
+            <div class="mic-head">
+              <div class="mic-title" id="micTitle">🎙️ Live microphone check</div>
+              <div class="mic-status" id="micStatus"><span class="mic-light"></span><span id="micStatusText">MICROPHONE OFF</span></div>
+            </div>
+            <p class="mic-copy">Capture up to 30 seconds of music heard by this device’s microphone. This is useful for music playing nearby; it does not capture internal system audio directly.</p>
+            <label class="mic-consent"><input type="checkbox" id="micConsent"><span>I am using this device with its owner’s permission, and everyone whose audio may be captured has agreed.</span></label>
+            <div class="mic-actions">
+              <button class="btn btn-primary" id="startMicBtn" type="button">Start microphone</button>
+              <button class="btn btn-quiet" id="stopMicBtn" type="button" disabled>Stop recording</button>
+              <span class="mic-clock" id="micClock" aria-live="polite"></span>
+            </div>
+            <p class="mic-note" id="micNote">The browser will ask for microphone permission. Recording is visible and starts only after you press Start. The clip is not uploaded until you press Analyse Music.</p>
+          </section>
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose an audio file">
+            <div>
+              <div class="upload-icon">⇧</div>
+              <h3>Drop your audio here</h3>
+              <p>or browse your device to choose a track</p>
+              <button class="btn btn-quiet" id="browseBtn" type="button">Choose audio file</button>
+              <p style="margin:13px 0 0;font-size:10px">MP3 · WAV · M4A · Up to 15 MB</p>
+            </div>
+          </div>
+          <input class="file-input" id="audioInput" type="file" accept=".mp3,.wav,.m4a,audio/mpeg,audio/wav,audio/mp4" />
+
+          <div class="file-preview" id="filePreview">
+            <div class="file-row">
+              <div class="file-icon">♫</div>
+              <div class="file-meta"><div class="file-name" id="fileName">Audio file</div><div class="file-size" id="fileSize">Ready to analyse</div></div>
+              <button class="remove-btn" id="removeBtn" type="button" aria-label="Remove audio">×</button>
+            </div>
+            <audio id="audioPlayer" controls preload="metadata"></audio>
+          </div>
+
+          <button class="btn btn-primary analyze" id="analyzeBtn" type="button" disabled>✦ &nbsp; ANALYSE MUSIC</button>
+          <div class="notice"><span>ⓘ</span><span><strong>Honest results matter.</strong> ChatGPT can describe audio, but it is not a validated AI-music authorship detector. The result is an informed, limited assessment — not proof.</span></div>
+
+          <div class="progress-wrap" id="progressWrap" aria-live="polite">
+            <div class="progress-top"><span id="progressLabel">Preparing audio…</span><span id="progressPercent">7%</span></div>
+            <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+          </div>
+
+          <section class="result" id="resultPanel" aria-live="polite">
+            <div class="result-top">
+              <div><div class="result-kicker">AI DETECTOR assessment</div><div class="verdict" id="verdictText">Inconclusive</div></div>
+              <div class="status">INDICATIVE ONLY</div>
+            </div>
+            <div class="result-content">
+              <h3>Summary</h3><p id="summaryText"></p>
+              <h3 style="margin-top:20px">Audible signals</h3>
+              <div class="signal-list" id="signalList"></div>
+              <h3>Limitations</h3><p id="limitationsText"></p>
+              <div class="result-actions">
+                <button class="btn btn-quiet" id="downloadReportBtn" type="button">↓ Download report</button>
+                <button class="btn btn-quiet" id="newAnalysisBtn" type="button">Analyse another track</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="card">
+          <div class="card-head"><h2>How it works</h2></div>
+          <div class="info-list">
+            <div class="info-item"><div class="info-icon">①</div><div><strong>Upload a song</strong><p>Choose an MP3, WAV or M4A audio file from your device.</p></div></div>
+            <div class="info-item"><div class="info-icon">②</div><div><strong>AI listens and reviews</strong><p>The model describes audible features and considers whether they are meaningful clues.</p></div></div>
+            <div class="info-item"><div class="info-icon">③</div><div><strong>Read the assessment</strong><p>See a cautious result, the signals noticed, and the limits of the analysis.</p></div></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>Recent analyses</h2><span class="subtle" id="historyCount">0 saved</span></div>
+          <div class="history-list" id="historyList"><div class="history-empty">Your analysed tracks will appear here on this device.</div></div>
+          <div class="history-footer"><button class="clear-history" id="clearHistoryBtn" type="button">Clear history</button></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer>AI DETECTOR · Uploaded audio is sent to the app server for analysis, and the temporary API file is deleted after the analysis attempt.<br>Microphone capture is opt-in, visible, and limited to 30 seconds. A browser page cannot guarantee recording after it is closed or while a device is locked.<br>Do not use this assessment as proof of authorship, ownership, or a creator’s identity.</footer>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const audioInput = document.getElementById('audioInput');
+    const dropzone = document.getElementById('dropzone');
+    const browseBtn = document.getElementById('browseBtn');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const filePreview = document.getElementById('filePreview');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressBar = document.getElementById('progressBar');
+    const progressPercent = document.getElementById('progressPercent');
+    const progressLabel = document.getElementById('progressLabel');
+    const resultPanel = document.getElementById('resultPanel');
+    const MAX_BYTES = 15 * 1024 * 1024;
+    const ALLOWED = new Set(['mp3', 'wav', 'm4a']);
+    let selectedFile = null;
+    let audioUrl = null;
+    let lastReport = null;
+    let progressTimer = null;
+    let micStream = null;
+    let mediaRecorder = null;
+    let micChunks = [];
+    let micTimer = null;
+    let micSeconds = 0;
+    const MAX_MIC_SECONDS = 30;
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+    function readableSize(bytes) {
+      return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+    function setFile(file) {
+      if (!file) return;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (!ALLOWED.has(ext)) { showToast('Please choose an MP3, WAV or M4A file.'); return; }
+      if (file.size > MAX_BYTES) { showToast('This file is larger than 15 MB.'); return; }
+      if (file.size === 0) { showToast('This file appears to be empty.'); return; }
+      selectedFile = file;
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      audioUrl = URL.createObjectURL(file);
+      fileName.textContent = file.name;
+      fileSize.textContent = `${readableSize(file.size)} · Ready to analyse`;
+      audioPlayer.src = audioUrl;
+      filePreview.style.display = 'block';
+      analyzeBtn.disabled = false;
+      resultPanel.style.display = 'none';
+    }
+    function clearSelectedFile() {
+      selectedFile = null;
+      audioInput.value = '';
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      audioUrl = null;
+      audioPlayer.removeAttribute('src');
+      audioPlayer.load();
+      filePreview.style.display = 'none';
+      analyzeBtn.disabled = true;
+      resultPanel.style.display = 'none';
+      lastReport = null;
+    }
+    browseBtn.addEventListener('click', () => audioInput.click());
+    dropzone.addEventListener('click', (event) => { if (event.target !== browseBtn) audioInput.click(); });
+    dropzone.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); audioInput.click(); } });
+    audioInput.addEventListener('change', () => setFile(audioInput.files[0]));
+    document.getElementById('removeBtn').addEventListener('click', clearSelectedFile);
+    ['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.add('dragover'); }));
+    ['dragleave','drop'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.remove('dragover'); }));
+    dropzone.addEventListener('drop', event => setFile(event.dataTransfer.files[0]));
+
+    function startProgress() {
+      let value = 7;
+      const stages = [
+        [7, 'Uploading audio securely…'],
+        [28, 'Preparing audio for analysis…'],
+        [52, 'Reviewing audible characteristics…'],
+        [77, 'Building the assessment…']
+      ];
+      let stageIndex = 0;
+      progressWrap.style.display = 'block';
+      progressBar.style.width = value + '%';
+      progressPercent.textContent = value + '%';
+      progressLabel.textContent = stages[0][1];
+      progressTimer = setInterval(() => {
+        value = Math.min(92, value + Math.random() * 5 + 2);
+        while (stageIndex < stages.length - 1 && value >= stages[stageIndex + 1][0]) stageIndex++;
+        progressBar.style.width = value + '%';
+        progressPercent.textContent = Math.round(value) + '%';
+        progressLabel.textContent = stages[stageIndex][1];
+      }, 600);
+    }
+    function stopProgress() {
+      if (progressTimer) clearInterval(progressTimer);
+      progressTimer = null;
+      progressBar.style.width = '100%';
+      progressPercent.textContent = '100%';
+      progressLabel.textContent = 'Assessment ready';
+      setTimeout(() => { progressWrap.style.display = 'none'; progressBar.style.width = '7%'; }, 800);
+    }
+    function addSignal(signal) {
+      const card = document.createElement('div'); card.className = 'signal';
+      const title = document.createElement('div'); title.className = 'signal-title'; title.textContent = signal.title || 'Audio observation';
+      const desc = document.createElement('div'); desc.className = 'signal-desc'; desc.textContent = signal.observation || 'No description supplied.';
+      const kind = document.createElement('div'); kind.className = 'signal-type'; kind.textContent = signal.strength || 'Non-diagnostic';
+      card.append(title, desc, kind); return card;
+    }
+    function renderResult(data) {
+      document.getElementById('verdictText').textContent = data.verdict;
+      document.getElementById('summaryText').textContent = data.summary;
+      document.getElementById('limitationsText').textContent = data.limitations;
+      const signalList = document.getElementById('signalList');
+      signalList.replaceChildren();
+      (Array.isArray(data.signals) ? data.signals : []).slice(0, 5).forEach(item => signalList.append(addSignal(item)));
+      if (!signalList.children.length) {
+        const fallback = document.createElement('p'); fallback.className = 'subtle'; fallback.textContent = 'No specific audio signals could be described.'; signalList.append(fallback);
+      }
+      resultPanel.style.display = 'block';
+      lastReport = data;
+      saveHistory(selectedFile ? selectedFile.name : 'Audio track', data.verdict);
+    }
+    analyzeBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      analyzeBtn.disabled = true;
+      document.getElementById('downloadReportBtn').disabled = true;
+      resultPanel.style.display = 'none';
+      startProgress();
+      try {
+        const formData = new FormData();
+        formData.append('audio', selectedFile);
+        const response = await fetch('/analyze', { method: 'POST', body: formData });
+        let data;
+        try { data = await response.json(); } catch { throw new Error('The server returned an unreadable response.'); }
+        if (!response.ok) throw new Error(data.error || 'Analysis failed. Please try again.');
+        if (!data || !['Possible AI-generated','Possible human-created','Inconclusive'].includes(data.verdict)) {
+          throw new Error('The analysis response was incomplete. Please try again.');
+        }
+        renderResult(data);
+      } catch (error) {
+        showToast(error.message || 'Something went wrong.');
+      } finally {
+        stopProgress();
+        analyzeBtn.disabled = !selectedFile;
+        document.getElementById('downloadReportBtn').disabled = !lastReport;
+      }
+    });
+
+
+    // Live microphone capture is opt-in, visible, and limited to 30 seconds.
+    // It captures room sound through the microphone, not private system audio.
+    const micConsent = document.getElementById('micConsent');
+    const startMicBtn = document.getElementById('startMicBtn');
+    const stopMicBtn = document.getElementById('stopMicBtn');
+    const micStatus = document.getElementById('micStatus');
+    const micStatusText = document.getElementById('micStatusText');
+    const micClock = document.getElementById('micClock');
+    const micNote = document.getElementById('micNote');
+
+    function setMicStatus(active, message) {
+      micStatus.classList.toggle('active', active);
+      micStatusText.textContent = message;
+      startMicBtn.disabled = active;
+      stopMicBtn.disabled = !active;
+      micConsent.disabled = active;
+    }
+
+    function audioBufferToWav(audioBuffer) {
+      const sampleRate = audioBuffer.sampleRate;
+      const channels = audioBuffer.numberOfChannels;
+      const frames = audioBuffer.length;
+      const bytesPerSample = 2;
+      const outputChannels = Math.min(channels, 2);
+      const dataSize = frames * outputChannels * bytesPerSample;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+      const writeText = (offset, value) => {
+        for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+      };
+      writeText(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); writeText(8, 'WAVE');
+      writeText(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+      view.setUint16(22, outputChannels, true); view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * outputChannels * bytesPerSample, true);
+      view.setUint16(32, outputChannels * bytesPerSample, true); view.setUint16(34, 16, true);
+      writeText(36, 'data'); view.setUint32(40, dataSize, true);
+      const channelData = Array.from({length: outputChannels}, (_, index) => audioBuffer.getChannelData(index));
+      let offset = 44;
+      for (let frame = 0; frame < frames; frame++) {
+        for (let channel = 0; channel < outputChannels; channel++) {
+          const sample = Math.max(-1, Math.min(1, channelData[channel][frame]));
+          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+          offset += bytesPerSample;
+        }
+      }
+      return new Blob([buffer], {type:'audio/wav'});
+    }
+
+    async function finishMicRecording() {
+      if (micTimer) clearInterval(micTimer);
+      micTimer = null;
+      micClock.textContent = '';
+      if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+      const recorder = mediaRecorder;
+      mediaRecorder = null;
+      recorder.onstop = async () => {
+        if (micStream) micStream.getTracks().forEach(track => track.stop());
+        micStream = null;
+        setMicStatus(false, 'MICROPHONE OFF');
+        startMicBtn.disabled = false;
+        stopMicBtn.disabled = true;
+        if (!micChunks.length) {
+          micNote.textContent = 'No audio was captured. Check microphone permission and try again.';
+          return;
+        }
+        try {
+          micNote.textContent = 'Preparing your short recording…';
+          const recordedBlob = new Blob(micChunks, {type: recorder.mimeType || 'audio/webm'});
+          micChunks = [];
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) throw new Error('This browser does not support audio conversion. Try uploading an audio file instead.');
+          const context = new AudioCtx();
+          const decoded = await context.decodeAudioData(await recordedBlob.arrayBuffer());
+          const wavBlob = audioBufferToWav(decoded);
+          await context.close();
+          const micFile = new File([wavBlob], `microphone-capture-${new Date().toISOString().replace(/[:.]/g,'-')}.wav`, {type:'audio/wav'});
+          setFile(micFile);
+          micNote.textContent = 'Recording ready. Preview it above, then press Analyse Music to upload this clip for review.';
+          showToast('Microphone clip ready to analyse.');
+        } catch (error) {
+          micNote.textContent = error.message || 'Could not prepare the recording. Try uploading an audio file.';
+          showToast(micNote.textContent);
+        }
+      };
+      recorder.stop();
+    }
+
+    startMicBtn.addEventListener('click', async () => {
+      if (!micConsent.checked) {
+        showToast('Please confirm permission before using the microphone.');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        showToast('Microphone capture needs a supported browser and HTTPS (or localhost).');
+        return;
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {echoCancellation:false, noiseSuppression:false, autoGainControl:false}
+        });
+        const options = {};
+        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) options.mimeType = 'audio/webm;codecs=opus';
+        mediaRecorder = new MediaRecorder(micStream, options);
+        micChunks = [];
+        mediaRecorder.ondataavailable = event => { if (event.data && event.data.size) micChunks.push(event.data); };
+        mediaRecorder.start(500);
+        micSeconds = 0;
+        setMicStatus(true, 'MICROPHONE ACTIVE');
+        micNote.textContent = 'Recording is active. The browser may show its own microphone-use indicator. Press Stop Recording when ready.';
+        micTimer = setInterval(() => {
+          micSeconds++;
+          micClock.textContent = `${micSeconds}s / ${MAX_MIC_SECONDS}s`;
+          if (micSeconds >= MAX_MIC_SECONDS) finishMicRecording();
+        }, 1000);
+      } catch (error) {
+        if (micStream) micStream.getTracks().forEach(track => track.stop());
+        micStream = null;
+        setMicStatus(false, 'MICROPHONE OFF');
+        micNote.textContent = error.name === 'NotAllowedError'
+          ? 'Microphone permission was denied. Allow microphone access in your browser settings to use this feature.'
+          : 'Could not start the microphone. Check that it is connected and not being used exclusively by another app.';
+        showToast(micNote.textContent);
+      }
+    });
+
+    stopMicBtn.addEventListener('click', finishMicRecording);
+    window.addEventListener('pagehide', () => {
+      if (micTimer) clearInterval(micTimer);
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      if (micStream) micStream.getTracks().forEach(track => track.stop());
+    });
+
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem('aiDetectorHistory') || '[]'); }
+      catch { return []; }
+    }
+    function saveHistory(name, verdict) {
+      const history = getHistory();
+      history.unshift({ name, verdict, date: new Date().toISOString() });
+      localStorage.setItem('aiDetectorHistory', JSON.stringify(history.slice(0, 8)));
+      renderHistory();
+    }
+    function renderHistory() {
+      const history = getHistory();
+      const list = document.getElementById('historyList');
+      document.getElementById('historyCount').textContent = `${history.length} saved`;
+      list.replaceChildren();
+      if (!history.length) {
+        const empty = document.createElement('div'); empty.className = 'history-empty'; empty.textContent = 'Your analysed tracks will appear here on this device.'; list.append(empty); return;
+      }
+      history.forEach(item => {
+        const row = document.createElement('div'); row.className = 'history-item';
+        const symbol = document.createElement('div'); symbol.className = 'history-symbol'; symbol.textContent = '♫';
+        const text = document.createElement('div'); text.className = 'history-text';
+        const name = document.createElement('div'); name.className = 'history-name'; name.textContent = item.name;
+        const date = document.createElement('div'); date.className = 'history-date'; date.textContent = new Date(item.date).toLocaleString();
+        const verdict = document.createElement('div'); verdict.className = 'history-verdict'; verdict.textContent = item.verdict;
+        text.append(name, date); row.append(symbol, text, verdict); list.append(row);
+      });
+    }
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      localStorage.removeItem('aiDetectorHistory'); renderHistory(); showToast('Analysis history cleared.');
+    });
+    document.getElementById('newAnalysisBtn').addEventListener('click', () => { clearSelectedFile(); window.scrollTo({top:0,behavior:'smooth'}); });
+    document.getElementById('downloadReportBtn').addEventListener('click', () => {
+      if (!lastReport) return;
+      const report = [
+        'AI DETECTOR — MUSIC ANALYSIS REPORT',
+        `Result: ${lastReport.verdict}`,
+        '', 'SUMMARY', lastReport.summary,
+        '', 'AUDIBLE SIGNALS',
+        ...(lastReport.signals || []).map((s, i) => `${i+1}. ${s.title}\n${s.observation}\nAssessment: ${s.strength}`),
+        '', 'LIMITATIONS', lastReport.limitations,
+        '', 'Important: This is an indicative AI assessment, not proof of authorship.'
+      ].join('\n');
+      const blob = new Blob([report], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'ai-detector-report.txt'; a.click();
+      URL.revokeObjectURL(url);
+    });
+    renderHistory();
+  </script>
+</body>
+</html>
